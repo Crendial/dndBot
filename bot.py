@@ -95,6 +95,10 @@ RED = {  # Red when rolling a NAT1.
     "text": (255, 255, 255, 255),
 }
 
+# Roll animation
+SHUFFLE_FRAME_MS = (40, 45, 50, 60, 70, 85, 100, 130, 160, 250)  # ~1s slowdown
+FINAL_FRAME_MS = 3000  # How long the landed face stays on screen.
+
 # Random quotes function stuff (the quotes themselves live in quotes.py)
 YAPPER = False
 MIN_TIME = 5  # Min delay between saying something
@@ -323,6 +327,39 @@ def render_rolls(sides: int, rolls: list[int]) -> discord.File:
     return discord.File(buf, filename="roll.png")
 
 
+def _shuffle_values(sides: int, final: int, count: int) -> list[int]:
+    """Picks shuffle faces with no consecutive repeats; the last differs from final."""
+    values = []
+    for i in range(count):
+        choices = list(range(1, sides + 1))
+        if values:
+            choices.remove(values[-1])
+        if i == count - 1 and final in choices:
+            choices.remove(final)
+        values.append(random.choice(choices))
+    return values
+
+
+def render_roll_animation(sides: int, final: int) -> discord.File:
+    """Renders a single roll as an animated image that shuffles and lands on final."""
+    values = _shuffle_values(sides, final, len(SHUFFLE_FRAME_MS))
+    frames = [die_tile(sides, value) for value in [*values, final]]
+    durations = [*SHUFFLE_FRAME_MS, FINAL_FRAME_MS]
+
+    buf = io.BytesIO()
+    # GIF rather than APNG: Discord only animates APNG after a click.
+    frames[0].save(
+        buf,
+        format="GIF",
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        disposal=2,  # Clear each frame so transparent tiles don't smear.
+    )
+    buf.seek(0)
+    return discord.File(buf, filename="roll.gif")
+
+
 # --- Passive bot actions ---
 @bot.event
 async def on_ready():
@@ -346,7 +383,7 @@ async def on_ready():
 # --- Active bot actions ---
 def make_roll_command(sides: int):
     async def roll(ctx: discord.ApplicationContext):
-        await ctx.respond(file=render_rolls(sides, [roll_die(sides)]))
+        await ctx.respond(file=render_roll_animation(sides, roll_die(sides)))
 
     return roll
 

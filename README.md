@@ -3,6 +3,7 @@
 ## Features
 
 - Rolls all the different kinds of dice my group uses and renders them with Pillow.
+- Single-die rolls are animated GIFs: the die shuffles through faces, then lands on the result.
 - Able to roll multiple of the same dice at once using the multiroll command.
 - Rolls initiative for a fixed party, with character names and DEX modifiers kept in a local
   `party.py`.
@@ -21,7 +22,8 @@ section), you'll have access to the following slash commands:
 ### What do they do?
 
 The names are pretty self-explanatory. Each command rolls its respective die, renders it with Pillow
-and sends the rendered image. Here is what they look like.
+and sends an animated GIF: the die shuffles through faces for about a second, then holds the landed
+result for three seconds. Here is what the rendered dice look like.
 
 **D4:**
 
@@ -198,6 +200,10 @@ for you, mainly how the dice look:
 Since the images are rendered on the fly, modifying how they end up is easy! I commented and
 explained all the modifiable variables as well as die color blocks. Simply edit bot.py, change the
 numbers around and see what happens! (I am not responsible for any changes breaking stuff ok?)
+
+The single-roll animation timings are also adjustable near the top of `bot.py`: `SHUFFLE_FRAME_MS`
+holds the per-frame delays of the shuffling faces in milliseconds, and `FINAL_FRAME_MS` controls how
+long the landed result stays on screen.
 
 Yapper is off by default. To turn it on, set `YAPPER = True` in the "Random quotes function stuff"
 section near the top of `bot.py`, then set `YAPPER_CHANNEL` in `.env` to the ID of the channel you
